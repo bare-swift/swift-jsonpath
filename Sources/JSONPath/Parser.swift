@@ -16,8 +16,8 @@ import JSON
 /// helper that handles `||`, `&&`, `!`, `(...)`, comparisons, function
 /// calls, and queries-as-tests.
 enum Parser {
-    static func parse(_ source: String) throws(JSONPathError) -> JSONPathExpression {
-        var ctx = ParserContext(source)
+    static func parse(_ source: String, maxDepth: Int) throws(JSONPathError) -> JSONPathExpression {
+        var ctx = ParserContext(source, maxDepth: maxDepth)
         try ctx.expectChar("$")
         var segments: [JSONPathExpression.Segment] = []
         while !ctx.atEnd {
@@ -32,9 +32,21 @@ enum Parser {
 struct ParserContext {
     let scalars: [Unicode.Scalar]
     var cursor: Int = 0
+    /// Filters, `!` operands, parenthesised expressions and function calls
+    /// enclosing the current position (RFC-0055).
+    var depth: Int = 0
+    let maxDepth: Int
 
-    init(_ source: String) {
+    init(_ source: String, maxDepth: Int) {
         self.scalars = Array(source.unicodeScalars)
+        self.maxDepth = maxDepth
+    }
+
+    /// Enters one nesting level that opens at `position`. Pair with
+    /// `defer { depth -= 1 }`.
+    mutating func descend(at position: Int) throws(JSONPathError) {
+        depth += 1
+        guard depth <= maxDepth else { throw .nestingTooDeep(position: position) }
     }
 
     var atEnd: Bool { cursor >= scalars.count }
@@ -177,6 +189,8 @@ struct ParserContext {
             let s = try parseQuotedString(quote: c)
             return .name(s)
         case "?":
+            try descend(at: cursor)
+            defer { depth -= 1 }
             advance()
             let logical = try parseLogicalOr()
             return .filter(logical)
@@ -349,6 +363,8 @@ struct ParserContext {
     mutating func parseBasicExpr() throws(JSONPathError) -> JSONPathExpression.Logical {
         skipWhitespace()
         if peek() == "!" {
+            try descend(at: cursor)
+            defer { depth -= 1 }
             advance()
             skipWhitespace()
             // `!` may precede a paren or a test; we handle both via recursion.
@@ -356,6 +372,8 @@ struct ParserContext {
             return .not(inner)
         }
         if peek() == "(" {
+            try descend(at: cursor)
+            defer { depth -= 1 }
             advance()
             let inner = try parseLogicalOr()
             skipWhitespace()
@@ -467,6 +485,8 @@ struct ParserContext {
     mutating func parseFunctionCall() throws(JSONPathError) -> JSONPathExpression.FunctionCall {
         // function names are identifiers ending at "("
         let start = cursor
+        try descend(at: start)
+        defer { depth -= 1 }
         while let c = peek(), isNameContinue(c) { advance() }
         let name = literal(from: start)
         if name.isEmpty {

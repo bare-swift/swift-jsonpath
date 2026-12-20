@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- `JSONPath.parse` limits nesting to `JSONPath.defaultMaxDepth` (128) levels of filters (`?`), `!` operands, parenthesised expressions and function calls (RFC-0055). Before, the parser recursed once per level with no limit, so `$[?((((…@.a…))))]`, `$[?!!!!…@.a]`, nested `length(` calls or filters nested inside filters, 200,000 levels deep, crashed the process with a stack overflow. Deeper input now throws `JSONPathError.nestingTooDeep(position:)`.
+
+### Added
+- `JSONPath.parse(_:maxDepth:)` and `JSONPath.defaultMaxDepth`.
+- `JSONPathError.nestingTooDeep(position:)`. **Source-breaking** for an exhaustive `switch` over `JSONPathError`: add the case or a `default:`. `JSONPathError` is now documented as non-frozen.
+
 ### Changed
 - Minimum toolchain raised to Swift 6.4 (`swift-tools-version: 6.4`), per [RFC-0044](https://github.com/bare-swift/bare-swift/blob/main/rfcs/0044-swift-6.4-toolchain-floor.md). CI now builds and tests on Swift 6.4 on macOS and Linux. No source or API changes.
 

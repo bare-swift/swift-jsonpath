@@ -28,9 +28,29 @@ import JSON
 /// four mandatory function extensions: `length()`, `count()`, `match()`,
 /// `search()`. Custom function registration is deferred to v0.2.
 public enum JSONPath: Sendable {
+    /// The nesting limit that ``parse(_:)`` applies: 128 levels of filters,
+    /// `!` operands, parenthesised expressions and function calls (RFC-0055).
+    public static let defaultMaxDepth = 128
+
     /// Compile a JSONPath expression into a reusable ``JSONPathExpression``.
+    ///
+    /// At most ``defaultMaxDepth`` filters (`?`), `!` operands,
+    /// parenthesised expressions and function calls may nest. Deeper input
+    /// throws ``JSONPathError/nestingTooDeep(position:)`` instead of
+    /// exhausting the stack.
     public static func parse(_ source: String) throws(JSONPathError) -> JSONPathExpression {
-        try Parser.parse(source)
+        try Parser.parse(source, maxDepth: defaultMaxDepth)
+    }
+
+    /// Compile a JSONPath expression, allowing at most `maxDepth` nested
+    /// filters, `!` operands, parenthesised expressions and function calls.
+    /// `maxDepth: 0` accepts paths without filters only.
+    ///
+    /// Parsing and evaluating recurse once per level, so keep `maxDepth`
+    /// well within the thread's stack; a few thousand is safe on default
+    /// stacks.
+    public static func parse(_ source: String, maxDepth: Int) throws(JSONPathError) -> JSONPathExpression {
+        try Parser.parse(source, maxDepth: maxDepth)
     }
 
     /// Evaluate a compiled path expression against a JSON document and
