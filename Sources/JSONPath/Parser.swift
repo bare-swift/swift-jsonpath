@@ -159,7 +159,14 @@ struct ParserContext {
     // MARK: - Bracketed selectors
 
     /// Consume one or more comma-separated selectors inside `[ ... ]`.
+    ///
+    /// Inside a filter, the bracket is a nesting level of its own: a filter
+    /// nested in a filter's query costs about eight stack frames, so counting
+    /// only the `?` let 128 levels overflow a 512 KiB stack in a debug build.
     mutating func parseBracketed() throws(JSONPathError) -> [JSONPathExpression.Selector] {
+        let nested = depth > 0
+        if nested { try descend(at: cursor - 1) }
+        defer { if nested { depth -= 1 } }
         var selectors: [JSONPathExpression.Selector] = []
         skipWhitespace()
         while true {

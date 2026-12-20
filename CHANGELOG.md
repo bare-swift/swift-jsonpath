@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Security
-- `JSONPath.parse` limits nesting to `JSONPath.defaultMaxDepth` (128) levels of filters (`?`), `!` operands, parenthesised expressions and function calls (RFC-0055). Before, the parser recursed once per level with no limit, so `$[?((((…@.a…))))]`, `$[?!!!!…@.a]`, nested `length(` calls or filters nested inside filters, 200,000 levels deep, crashed the process with a stack overflow. Deeper input now throws `JSONPathError.nestingTooDeep(position:)`.
+- `JSONPath.parse` limits nesting to `JSONPath.defaultMaxDepth` (128) levels of filters (`?`), `!` operands, parenthesised expressions, function calls and bracketed segments inside filters (RFC-0055). Before, the parser recursed once per level with no limit, so `$[?((((…@.a…))))]`, `$[?!!!!…@.a]`, nested `length(` calls or filters nested inside filters, 200,000 levels deep, crashed the process with a stack overflow. Deeper input now throws `JSONPathError.nestingTooDeep(position:)`.
 
 ### Added
 - `JSONPath.parse(_:maxDepth:)` and `JSONPath.defaultMaxDepth`.

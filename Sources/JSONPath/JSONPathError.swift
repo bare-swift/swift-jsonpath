@@ -30,8 +30,8 @@ public enum JSONPathError: Error, Equatable, Sendable {
     /// Function called with the wrong number / kind of arguments.
     case malformedFunction(String)
 
-    /// Filters, `!` operands, parenthesised expressions and function calls
-    /// were nested deeper than the parse's `maxDepth`
+    /// Filters, `!` operands, parenthesised expressions, function calls and
+    /// brackets inside filters were nested deeper than the parse's `maxDepth`
     /// (``JSONPath/defaultMaxDepth`` unless one was given). `position` is the
     /// character offset of the level that crossed the limit.
     case nestingTooDeep(position: Int)

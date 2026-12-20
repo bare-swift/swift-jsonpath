@@ -38,11 +38,15 @@ struct HostileInputTests {
         }
     }
 
-    @Test("filters nested inside filters count")
+    @Test("filters and brackets nested inside filters count")
     func nestedFilters() throws(JSONPathError) {
+        // Levels: ? at 2, [ at 4, ? at 5, [ at 7, ? at 8.
         let source = "$[?@[?@[?@.a]]]"
-        _ = try JSONPath.parse(source, maxDepth: 3)
-        #expect(throws: JSONPathError.nestingTooDeep(position: 8)) { try JSONPath.parse(source, maxDepth: 2) }
+        _ = try JSONPath.parse(source, maxDepth: 5)
+        #expect(throws: JSONPathError.nestingTooDeep(position: 8)) { try JSONPath.parse(source, maxDepth: 4) }
+        #expect(throws: JSONPathError.nestingTooDeep(position: 7)) { try JSONPath.parse(source, maxDepth: 3) }
+        // Brackets outside filters don't count.
+        _ = try JSONPath.parse("$['a'][0][1:2]..[*][?@[0]]", maxDepth: 2)
     }
 
     @Test("maxDepth is configurable; 0 allows paths without filters only")
