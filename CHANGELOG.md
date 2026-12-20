@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-20
 
 ### Security
 - `JSONPath.parse` limits nesting to `JSONPath.defaultMaxDepth` (128) levels of filters (`?`), `!` operands, parenthesised expressions, function calls and bracketed segments inside filters (RFC-0055). Before, the parser recursed once per level with no limit, so `$[?((((…@.a…))))]`, `$[?!!!!…@.a]`, nested `length(` calls or filters nested inside filters, 200,000 levels deep, crashed the process with a stack overflow. Deeper input now throws `JSONPathError.nestingTooDeep(position:)`.
